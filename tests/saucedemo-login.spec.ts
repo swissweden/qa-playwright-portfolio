@@ -20,7 +20,7 @@ test('locked out user login failure', async ({ page }) => {
   await expect(page.locator('[data-test="error"]')).toContainText('Sorry, this user has been locked out.');
 });
 
-// TC-03: 아이디 및 비밀번호 미입력 시 에러 메시지 검증 테스트 추가
+// TC-03: 아이디 및 비밀번호 미입력 시 에러 메시지 검증 테스트
 test('TC-03: login failure with empty credentials', async ({ page }) => {
   await page.goto('https://www.saucedemo.com/');
   await page.locator('[data-test="login-button"]').click();
@@ -33,7 +33,7 @@ test('TC-03: login failure with empty credentials', async ({ page }) => {
   await expect(page.locator('[data-test="error"]')).toContainText('Password is required');
 });
 
-// TC-09: 비로그인 상태에서 /inventory.html 직접 접근 차단 검증 테스트 추가
+// TC-09: 비로그인 상태에서 /inventory.html 직접 접근 차단 검증 테스트
 test('TC-09: block direct access to inventory page without login', async ({ page }) => {
   await page.goto('https://www.saucedemo.com/inventory.html');
   await expect(page).toHaveURL('https://www.saucedemo.com/');
