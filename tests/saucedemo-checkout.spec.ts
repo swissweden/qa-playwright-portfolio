@@ -58,3 +58,20 @@ test('TC-10: block checkout with empty cart', async ({ page }) => {
   await page.locator('[data-test="checkout"]').click();
   await expect(page).toHaveURL(/cart\.html/);
 });
+
+// TC-11: 결제 정보 필수 입력값에 공백만 입력 시 진행 차단 검증 테스트
+test('TC-11: block checkout with whitespace-only fields', async ({ page }) => {
+  // 알려진 결함으로 실패를 기대하는 테스트
+  test.fail(true, 'BUG-02: 공백만 입력해도 결제 다음 단계로 진입함');
+
+  await page.locator('[data-test="add-to-cart-sauce-labs-backpack"]').click();
+  await page.locator('[data-test="shopping-cart-link"]').click();
+  await page.locator('[data-test="checkout"]').click();
+  await expect(page).toHaveURL(/checkout-step-one\.html/);
+
+  await page.locator('[data-test="firstName"]').fill(' ');
+  await page.locator('[data-test="lastName"]').fill(' ');
+  await page.locator('[data-test="postalCode"]').fill(' ');
+  await page.locator('[data-test="continue"]').click();
+  await expect(page).toHaveURL(/checkout-step-one\.html/);
+});
