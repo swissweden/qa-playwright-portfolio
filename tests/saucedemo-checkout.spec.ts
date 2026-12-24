@@ -75,3 +75,27 @@ test('TC-11: block checkout with whitespace-only fields', async ({ page }) => {
   await page.locator('[data-test="continue"]').click();
   await expect(page).toHaveURL(/checkout-step-one\.html/);
 });
+
+// TC-11-1~3: 필드별 공백 입력 시 결제 진행 차단 검증 테스트
+const whitespaceCases = [
+  { id: 'TC-11-1', field: 'firstName', firstName: ' ', lastName: 'Hong', postalCode: '12345' },
+  { id: 'TC-11-2', field: 'lastName', firstName: 'GilDong', lastName: ' ', postalCode: '12345' },
+  { id: 'TC-11-3', field: 'postalCode', firstName: 'GilDong', lastName: 'Hong', postalCode: ' ' },
+];
+
+for (const data of whitespaceCases) {
+  test(`${data.id}: block checkout with whitespace-only ${data.field}`, async ({ page }) => {
+    test.fail(true, `BUG-02: ${data.field}에 공백만 입력해도 다음 단계로 진입함`);
+
+    await page.locator('[data-test="add-to-cart-sauce-labs-backpack"]').click();
+    await page.locator('[data-test="shopping-cart-link"]').click();
+    await page.locator('[data-test="checkout"]').click();
+    await expect(page).toHaveURL(/checkout-step-one\.html/);
+
+    await page.locator('[data-test="firstName"]').fill(data.firstName);
+    await page.locator('[data-test="lastName"]').fill(data.lastName);
+    await page.locator('[data-test="postalCode"]').fill(data.postalCode);
+    await page.locator('[data-test="continue"]').click();
+    await expect(page).toHaveURL(/checkout-step-one\.html/);
+  });
+}
