@@ -34,6 +34,15 @@ export default defineConfig({
 
   /* Configure projects for major browsers */
   projects: [
+    // Track 2 API 테스트용 프로젝트 추가
+    {
+      name: 'api',
+      testDir: './tests-api',
+      use: {
+        baseURL: 'https://restful-booker.herokuapp.com',
+      },
+    },
+
     {
       name: 'chromium',
       use: { ...devices['Desktop Chrome'] },
