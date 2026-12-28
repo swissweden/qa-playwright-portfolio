@@ -7,15 +7,15 @@ Playwright, TypeScript 기반 테스트 자동화 코드, 결함 재현 내역, 
 | 트랙 | 대상 서비스 | 테스트 유형 | 적용 내용 | 상태 |
 | :--- | :--- | :--- | :--- | :--- |
 | Track 1 | SauceDemo https://www.saucedemo.com/ | UI E2E · 결함 추적 | POM, `test.fail()`, Annotation 기록, 크로스브라우저 CI | 완료 |
-| Track 2 | 미정 | API 자동화 | `request` fixture 기반 CRUD 및 응답 검증 | 예정 |
+| Track 2 | Restful-Booker https://restful-booker.herokuapp.com/ | API 자동화 | `request` fixture 기반 인증 및 CRUD 검증, `api` 프로젝트 분리 | 완료 |
 
 ## 기술 스택 및 환경
 
-* **테스트 프레임워크:** Playwright
-* **언어:** TypeScript
-* **설계 패턴:** POM
-* **CI:** GitHub Actions `.github/workflows/playwright.yml`
-* **대상 브라우저:** Chromium, Firefox, WebKit
+- **테스트 프레임워크:** Playwright
+- **언어:** TypeScript
+- **설계 패턴:** POM
+- **CI:** GitHub Actions `.github/workflows/playwright.yml`
+- **대상 브라우저:** Chromium, Firefox, WebKit
 
 ## 폴더 구조
 
@@ -34,6 +34,7 @@ qa-playwright-portfolio/
 │   ├── saucedemo-checkout.spec.ts
 │   └── saucedemo-problem-user.spec.ts
 ├── tests-api/
+│   └── restful-booker.spec.ts
 └── README.md
 ```
 
@@ -44,15 +45,15 @@ qa-playwright-portfolio/
 
 ### 1. 테스트 범위
 
-* **정상 시나리오:** `standard_user` 계정의 로그인, 상품 정렬, 장바구니 담기 및 배지 확인, 결제 완료 흐름, 필수값 누락 에러 검증
-* **결함 격리 검증:** 결제 정보 3개 필드 중 한 필드씩만 공백을 입력하는 `TC-11-1` ~ `TC-11-3` 파라미터화 테스트
-* **결함 계정 테스트:** `problem_user`, `performance_glitch_user` 계정의 이상 현상 재현 및 추적
+- **정상 시나리오:** `standard_user` 계정의 로그인, 상품 정렬, 장바구니 담기 및 배지 확인, 결제 완료 흐름, 필수값 누락 에러 검증
+- **결함 격리 검증:** 결제 정보 3개 필드 중 한 필드씩만 공백을 입력하는 `TC-11-1` ~ `TC-11-3` 파라미터화 테스트
+- **결함 계정 테스트:** `problem_user`, `performance_glitch_user` 계정의 이상 현상 재현 및 추적
 
 ### 2. 적용 방식
 
-* **알려진 결함 추적:** 재현이 일관된 결함에 `test.fail()` 기대 실패 처리 적용
-* **비결정적 성능 지연 기록:** 환경별 소요 시간이 달라지는 지연 결함은 `test.fail()` 제외, `test.info().annotations`로 실제 응답 시간 기록
-* **POM 적용:** 페이지별 선택자와 동작 메서드를 `pages/` 클래스로 분리해 `tests/` 시나리오와 역할 구분
+- **알려진 결함 추적:** 재현이 일관된 결함에 `test.fail()` 기대 실패 처리 적용
+- **비결정적 성능 지연 기록:** 환경별 소요 시간이 달라지는 지연 결함은 `test.fail()` 제외, `test.info().annotations`로 실제 응답 시간 기록
+- **POM 적용:** 페이지별 선택자와 동작 메서드를 `pages/` 클래스로 분리해 `tests/` 시나리오와 역할 구분
 
 ### 3. 발견 결함 요약표
 
@@ -69,12 +70,44 @@ qa-playwright-portfolio/
 
 ### 4. 트러블슈팅 요약
 
-* **`BUG-03` 렌더링 대기 누락**
-  * **원인:** Firefox, WebKit에서 `images.count()`가 렌더링 완료 전 즉시 `0`을 반환해 `test.fail()` 조건에서 예기치 않은 통과 발생
-  * **조치:** `await expect(images).toHaveCount(6)`으로 대기 후 `evaluateAll()`로 `src` 속성 수집
-* **`BUG-08` 환경별 지연 편차로 인한 CI 불안정성**
-  * **원인:** 로컬 WebKit은 530ms로 3초 기준 이내 통과, GitHub Actions CI에서는 WebKit 5,348ms~5,536ms 지연 및 Chromium 시도별 통과·5,362ms 지연 혼재로 실패 및 불안정 발생
-  * **조치:** `test.fail()` 제거, `test.info().annotations`로 실제 로그인 소요 시간 기록
+- **`BUG-03` 렌더링 대기 누락**
+  - **원인:** Firefox, WebKit에서 `images.count()`가 렌더링 완료 전 즉시 `0`을 반환해 `test.fail()` 조건에서 예기치 않은 통과 발생
+  - **조치:** `await expect(images).toHaveCount(6)`으로 대기 후 `evaluateAll()`로 `src` 속성 수집
+- **`BUG-08` 환경별 지연 편차로 인한 CI 불안정성**
+  - **원인:** 로컬 WebKit은 530ms로 3초 기준 이내 통과, GitHub Actions CI에서는 WebKit 5,348ms~5,536ms 지연 및 Chromium 시도별 통과·5,362ms 지연 혼재로 실패 및 불안정 발생
+  - **조치:** `test.fail()` 제거, `test.info().annotations`로 실제 로그인 소요 시간 기록
+
+</details>
+
+---
+
+<details>
+<summary><strong>Track 2 — Restful-Booker API 자동화</strong></summary>
+
+### 1. 테스트 범위
+
+- **헬스 체크:** `GET /ping` 서버 정상 응답 확인
+- **인증:** `POST /auth` 정상 계정 토큰 발급 및 잘못된 계정 토큰 미발급 확인
+- **생성 및 조회:** `POST /booking` 예약 생성 후 `GET /booking/{id}` 조회 데이터 일치 여부 검증
+- **수정:** 토큰 인증 기반 `PUT /booking/{id}` 전체 수정 및 `PATCH /booking/{id}` 부분 수정 반영 확인
+- **삭제:** 토큰 인증 기반 `DELETE /booking/{id}` 삭제 및 재조회 시 `404` 반환 검증
+
+### 2. 적용 방식
+
+- **프로젝트 분리:** `playwright.config.ts`에 `api` 프로젝트 별도 구성해 브라우저 중복 실행 방지 및 `tests-api/` 1회 실행 처리
+- **인증 연계:** `POST /auth`로 발급받은 토큰을 `Cookie` 헤더에 담아 수정 및 삭제 요청에 전달
+- **CI 연동:** 기존 `.github/workflows/playwright.yml`의 `npx playwright test` 실행 시 `api` 프로젝트 동시 수행
+
+### 3. 테스트 항목 요약
+
+| 메서드 | 엔드포인트 | 검증 내용 | 기대 상태 코드 |
+| :--- | :--- | :--- | :--- |
+| GET | `/ping` | 서버 정상 응답 확인 | `201` |
+| POST | `/auth` | 정상 계정 토큰 발급 | `200` |
+| POST | `/auth` | 잘못된 계정 `Bad credentials` 반환 및 토큰 미발급 | `200` |
+| POST / GET | `/booking`, `/booking/{id}` | 예약 생성 및 조회 데이터 일치 검증 | `200` |
+| PUT / PATCH | `/booking/{id}` | 토큰 인증 기반 전체 수정 및 부분 수정 검증 | `200` |
+| DELETE / GET | `/booking/{id}` | 토큰 인증 기반 삭제 및 삭제 후 미존재 확인 | `201` / `404` |
 
 </details>
 
@@ -90,6 +123,9 @@ npx playwright install
 # 전체 테스트 실행
 npx playwright test
 
+# API 테스트만 실행
+npx playwright test --project=api
+
 # 특정 테스트 파일 실행
 npx playwright test tests/saucedemo-problem-user.spec.ts
 
@@ -99,5 +135,4 @@ npx playwright show-report
 
 ## 추후 계획
 
-* **Track 2:** 공개 API 또는 별도 백엔드 서버 대상 `request` fixture 기반 CRUD 및 응답 검증 추가
-* **비기능 테스트:** 시각적 회귀 테스트, 접근성 테스트 검토
+- **비기능 테스트:** 시각적 회귀 테스트, 접근성 테스트 검토
