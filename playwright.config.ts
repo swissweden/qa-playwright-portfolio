@@ -43,6 +43,13 @@ export default defineConfig({
       },
     },
 
+    // Track 3 접근성 테스트용 프로젝트 추가
+    {
+      name: 'a11y',
+      testDir: './tests-a11y',
+      use: { ...devices['Desktop Chrome'] },
+    },
+
     {
       name: 'chromium',
       use: { ...devices['Desktop Chrome'] },
