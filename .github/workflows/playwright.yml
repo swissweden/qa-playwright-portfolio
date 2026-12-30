@@ -17,7 +17,15 @@ jobs:
     - name: Install dependencies
       run: npm ci
     - name: Run API tests
-      run: npx playwright test --project=api
+      env:
+        PLAYWRIGHT_JSON_OUTPUT_NAME: test-results/results.json
+      run: npx playwright test --project=api --reporter=html,json
+    - name: Summarize failure with Gemini
+      if: failure()
+      env:
+        GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        JOB_NAME: api-test
+      run: node scripts/summarize-failure.mjs
     - uses: actions/upload-artifact@v4
       if: ${{ !cancelled() }}
       with:
@@ -39,7 +47,15 @@ jobs:
     - name: Install Playwright Browsers
       run: npx playwright install --with-deps
     - name: Run UI tests
-      run: npx playwright test --project=chromium --project=firefox --project=webkit
+      env:
+        PLAYWRIGHT_JSON_OUTPUT_NAME: test-results/results.json
+      run: npx playwright test --project=chromium --project=firefox --project=webkit --reporter=html,json
+    - name: Summarize failure with Gemini
+      if: failure()
+      env:
+        GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        JOB_NAME: ui-test
+      run: node scripts/summarize-failure.mjs
     - uses: actions/upload-artifact@v4
       if: ${{ !cancelled() }}
       with:
@@ -61,7 +77,15 @@ jobs:
     - name: Install Chromium
       run: npx playwright install --with-deps chromium
     - name: Run accessibility tests
-      run: npx playwright test --project=a11y
+      env:
+        PLAYWRIGHT_JSON_OUTPUT_NAME: test-results/results.json
+      run: npx playwright test --project=a11y --reporter=html,json
+    - name: Summarize failure with Gemini
+      if: failure()
+      env:
+        GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        JOB_NAME: a11y-test
+      run: node scripts/summarize-failure.mjs
     - uses: actions/upload-artifact@v4
       if: ${{ !cancelled() }}
       with:
