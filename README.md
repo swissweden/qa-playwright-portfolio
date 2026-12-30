@@ -2,7 +2,7 @@
 
 Playwright, TypeScript 기반 테스트 자동화 코드, 결함 재현 내역, CI 환경 트러블슈팅 기록 저장소
 
-AI 작업 기준 : [AGENTS.md](AGENTS.md)
+AI 작업 기준 : [AGENTS.md](https://github.com/swissweden/swissweden/blob/main/AGENTS.md)
 
 ## 트랙 현황
 
@@ -45,7 +45,6 @@ qa-playwright-portfolio/
 │   ├── helpers/
 │   │   └── axeFixture.ts
 │   └── saucedemo-a11y.spec.ts
-├── AGENTS.md
 └── README.md
 ```
 
