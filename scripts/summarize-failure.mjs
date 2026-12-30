@@ -6,7 +6,7 @@ import path from 'node:path';
 const RESULTS_PATH = path.resolve(process.cwd(), 'test-results/results.json');
 const MAX_ERROR_LENGTH = 1500;
 const MAX_TESTS_IN_PROMPT = 10;
-const DEFAULT_MODEL = 'gemini-2.5-flash';
+const DEFAULT_MODEL = 'gemini-3.5-flash-lite';
 
 function stripAnsi(text) {
   // eslint-disable-next-line no-control-regex
@@ -99,6 +99,8 @@ function writeSummary(markdown) {
   if (summaryPath) {
     fs.appendFileSync(summaryPath, `${markdown}\n`, 'utf8');
     console.log('GitHub Step Summary에 AI 실패 요약을 기록했습니다.');
+    // [임시 검증용] Step Summary에 들어간 내용을 Actions 로그에서도 확인할 수 있게 출력
+    console.log(markdown);
   } else {
     console.log(markdown);
   }
