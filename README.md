@@ -2,12 +2,25 @@
 
 Playwright, TypeScript 기반 테스트 자동화 코드, 결함 재현 내역, CI 환경 트러블슈팅 기록 저장소
 
+## AI 협업 및 검증 흐름
+
+```mermaid
+flowchart LR
+    A[요구사항 · AI 초안] --> B[직접 검토 · 예외 보완]
+    B --> C[로컬 실행 검증]
+    C --> D[GitHub Actions\napi · ui · a11y]
+    D --> E[QA 작업 일지 기록]
+```
+
+AI 작업 기준은 [AGENTS.md](AGENTS.md)에 정리
+
 ## 트랙 현황
 
 | 트랙 | 대상 서비스 | 테스트 유형 | 적용 내용 | 상태 |
 | :--- | :--- | :--- | :--- | :--- |
 | Track 1 | SauceDemo https://www.saucedemo.com/ | UI E2E · 결함 추적 | POM, `test.fail()`, Annotation 기록, 크로스브라우저 CI | 완료 |
 | Track 2 | Restful-Booker https://restful-booker.herokuapp.com/ | API 자동화 | `request` fixture 기반 인증 및 CRUD 검증, `api` 프로젝트 분리 | 완료 |
+| Track 3 | SauceDemo https://www.saucedemo.com/ | 접근성 테스트 | `@axe-core/playwright`, 기록형 fixture, `a11y` 프로젝트 분리 | 완료 |
 
 ## 기술 스택 및 환경
 
@@ -15,6 +28,7 @@ Playwright, TypeScript 기반 테스트 자동화 코드, 결함 재현 내역, 
 - **언어:** TypeScript
 - **설계 패턴:** POM
 - **CI:** GitHub Actions `.github/workflows/playwright.yml`
+- **접근성 검사:** `@axe-core/playwright`
 - **대상 브라우저:** Chromium, Firefox, WebKit
 
 ## 폴더 구조
@@ -34,7 +48,14 @@ qa-playwright-portfolio/
 │   ├── saucedemo-checkout.spec.ts
 │   └── saucedemo-problem-user.spec.ts
 ├── tests-api/
+│   ├── helpers/
+│   │   └── bookingHelper.ts
 │   └── restful-booker.spec.ts
+├── tests-a11y/
+│   ├── helpers/
+│   │   └── axeFixture.ts
+│   └── saucedemo-a11y.spec.ts
+├── AGENTS.md
 └── README.md
 ```
 
@@ -113,6 +134,34 @@ qa-playwright-portfolio/
 
 ---
 
+<details>
+<summary><strong>Track 3 — SauceDemo 접근성 테스트 (a11y)</strong></summary>
+
+### 1. 테스트 범위
+
+- **검사 화면 :** 로그인, 상품 목록, 장바구니, 결제 정보 입력 4개 화면
+- **검사 기준 :** `wcag2a`, `wcag2aa`, `wcag21a`, `wcag21aa`, `wcag22aa`
+
+### 2. 적용 방식
+
+- **검사 도구 :** `@axe-core/playwright`의 `AxeBuilder`로 화면별 접근성 위반 항목 수집
+- **공통 fixture :** `tests-a11y/helpers/axeFixture.ts`에서 스캔, 결과 JSON 첨부(`testInfo.attach`), 위반 요약 Annotation 기록을 한곳에 처리
+- **기록형 처리 :** 직접 수정할 수 없는 외부 사이트라 위반이 있어도 테스트를 실패 처리하지 않고 결과만 남김
+- **프로젝트 분리 :** `playwright.config.ts`에 `a11y` 프로젝트를 두고 Chromium 단일 환경에서 실행
+
+### 3. 검사 항목 요약
+
+| 테스트 ID | 검사 화면 | 검증 내용 |
+| :--- | :--- | :--- |
+| A11Y-01 | 로그인 | 로그인 버튼 노출 확인 후 접근성 스캔 |
+| A11Y-02 | 상품 목록 | 로그인 후 상품 이미지 6개 렌더링 확인 후 접근성 스캔 |
+| A11Y-03 | 장바구니 | 상품 담기 및 장바구니 진입 후 접근성 스캔 |
+| A11Y-04 | 결제 정보 입력 | 결제 정보 입력 화면 진입 후 접근성 스캔 |
+
+</details>
+
+---
+
 ## 실행 방법
 
 ```bash
@@ -126,6 +175,9 @@ npx playwright test
 # API 테스트만 실행
 npx playwright test --project=api
 
+# 접근성 테스트만 실행
+npx playwright test --project=a11y
+
 # 특정 테스트 파일 실행
 npx playwright test tests/saucedemo-problem-user.spec.ts
 
@@ -135,4 +187,5 @@ npx playwright show-report
 
 ## 추후 계획
 
-- **비기능 테스트:** 시각적 회귀 테스트, 접근성 테스트 검토
+- **접근성 테스트 :** 로그인 및 결제 정보 입력 에러 메시지가 뜬 화면 검사 추가
+- **비기능 테스트 :** 시각적 회귀 테스트 검토
