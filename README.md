@@ -2,17 +2,7 @@
 
 Playwright, TypeScript 기반 테스트 자동화 코드, 결함 재현 내역, CI 환경 트러블슈팅 기록 저장소
 
-## AI 협업 및 검증 흐름
-
-```mermaid
-flowchart LR
-    A[요구사항 · AI 초안] --> B[직접 검토 · 예외 보완]
-    B --> C[로컬 실행 검증]
-    C --> D[GitHub Actions\napi · ui · a11y]
-    D --> E[QA 작업 일지 기록]
-```
-
-AI 작업 기준은 [AGENTS.md](AGENTS.md)에 정리
+AI 작업 기준 : [AGENTS.md](AGENTS.md)
 
 ## 트랙 현황
 
