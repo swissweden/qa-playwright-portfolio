@@ -6,7 +6,34 @@ import path from 'node:path';
 const RESULTS_PATH = path.resolve(process.cwd(), 'test-results/results.json');
 const MAX_ERROR_LENGTH = 1500;
 const MAX_TESTS_IN_PROMPT = 10;
-const DEFAULT_MODEL = 'gemini-2.5-flash';
+const DEFAULT_MODEL = 'gemini-3.5-flash-lite';
+const RETRYABLE_STATUSES = new Set([429, 500, 503]);
+const RETRY_DELAYS_MS = [1000, 3000];
+const MAX_ERROR_DETAIL_LENGTH = 500;
+
+function sleep(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+function parseRetryAfterMs(header) {
+  if (!header) return null;
+  const trimmed = String(header).trim();
+  if (/^\d+$/.test(trimmed)) return Number(trimmed) * 1000;
+  const dateMs = Date.parse(trimmed);
+  if (!Number.isNaN(dateMs)) return Math.max(0, dateMs - Date.now());
+  return null;
+}
+
+function extractErrorDetail(body) {
+  let detail = '';
+  try {
+    detail = JSON.parse(body)?.error?.message || '';
+  } catch {
+    detail = '';
+  }
+  if (!detail) detail = stripAnsi(body).replace(/\s+/g, ' ').trim();
+  return detail.slice(0, MAX_ERROR_DETAIL_LENGTH);
+}
 
 function stripAnsi(text) {
   // eslint-disable-next-line no-control-regex
@@ -106,43 +133,49 @@ function writeSummary(markdown) {
 
 async function requestSummary(apiKey, model, prompt) {
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
-  const response = await fetch(url, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'x-goog-api-key': apiKey,
-    },
-    body: JSON.stringify({
-      contents: [{ role: 'user', parts: [{ text: prompt }] }],
-      generationConfig: { temperature: 0.2, maxOutputTokens: 1024 },
-    }),
-  });
+  const maxAttempts = RETRY_DELAYS_MS.length + 1;
 
-  if (!response.ok) {
-    const body = await response.text();
-    let detail = '';
-    try {
-      detail = JSON.parse(body)?.error?.message || '';
-    } catch {
-      detail = '';
+  for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
+    const response = await fetch(url, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-goog-api-key': apiKey,
+      },
+      body: JSON.stringify({
+        contents: [{ role: 'user', parts: [{ text: prompt }] }],
+        generationConfig: { temperature: 0.2, maxOutputTokens: 1024 },
+      }),
+    });
+
+    if (!response.ok) {
+      const body = await response.text();
+      const detail = extractErrorDetail(body);
+      const retryable = RETRYABLE_STATUSES.has(response.status) && attempt < maxAttempts;
+      if (!retryable) {
+        throw new Error(`Gemini API 호출 실패 (HTTP ${response.status})${detail ? ` : ${detail}` : ''}`);
+      }
+      const retryAfterMs = parseRetryAfterMs(response.headers.get('retry-after'));
+      const waitMs = retryAfterMs ?? RETRY_DELAYS_MS[attempt - 1];
+      console.warn(`Gemini API 일시 오류 (HTTP ${response.status}), ${waitMs}ms 후 재시도합니다 (${attempt}/${maxAttempts}).`);
+      await sleep(waitMs);
+      continue;
     }
-    if (!detail) detail = stripAnsi(body).replace(/\s+/g, ' ').trim().slice(0, 200);
-    throw new Error(`Gemini API 호출 실패 (HTTP ${response.status})${detail ? ` : ${detail.slice(0, 200)}` : ''}`);
-  }
 
-  const data = await response.json();
-  const candidate = data?.candidates?.[0];
-  const text = (candidate?.content?.parts ?? [])
-    .filter((part) => !part.thought && typeof part.text === 'string')
-    .map((part) => part.text)
-    .join('')
-    .trim();
+    const data = await response.json();
+    const candidate = data?.candidates?.[0];
+    const text = (candidate?.content?.parts ?? [])
+      .filter((part) => !part.thought && typeof part.text === 'string')
+      .map((part) => part.text)
+      .join('')
+      .trim();
 
-  if (!text) {
-    const reason = candidate?.finishReason || data?.promptFeedback?.blockReason || '응답 본문 없음';
-    throw new Error(`Gemini 응답이 비어 있음 (${reason})`);
+    if (!text) {
+      const reason = candidate?.finishReason || data?.promptFeedback?.blockReason || '응답 본문 없음';
+      throw new Error(`Gemini 응답이 비어 있음 (${reason})`);
+    }
+    return text;
   }
-  return text;
 }
 
 async function main() {
