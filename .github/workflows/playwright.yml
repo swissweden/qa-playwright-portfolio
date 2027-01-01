@@ -4,6 +4,8 @@ on:
     branches: [ main, master ]
   pull_request:
     branches: [ main, master ]
+permissions:
+  contents: read
 jobs:
   # API 테스트 전용 Job 분리 (브라우저 설치 생략)
   api-test:
@@ -11,19 +13,26 @@ jobs:
     runs-on: ubuntu-latest
     steps:
     - uses: actions/checkout@v4
+      with:
+        persist-credentials: false
     - uses: actions/setup-node@v4
       with:
-        node-version: lts/*
+        node-version: '24'
     - name: Install dependencies
       run: npm ci
     - name: Run API tests
+      id: tests
       env:
         PLAYWRIGHT_JSON_OUTPUT_NAME: test-results/results.json
       run: npx playwright test --project=api --reporter=html,json
     - name: Summarize failure with Gemini
-      if: failure()
+      if: failure() && steps.tests.outcome == 'failure'
+      continue-on-error: true
+      timeout-minutes: 2
       env:
         GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        GEMINI_MODEL: ${{ vars.GEMINI_MODEL }}
+        AI_ENABLED: ${{ vars.AI_ENABLED }}
         JOB_NAME: api-test
       run: node scripts/summarize-failure.mjs
     - uses: actions/upload-artifact@v4
@@ -39,21 +48,28 @@ jobs:
     runs-on: ubuntu-latest
     steps:
     - uses: actions/checkout@v4
+      with:
+        persist-credentials: false
     - uses: actions/setup-node@v4
       with:
-        node-version: lts/*
+        node-version: '24'
     - name: Install dependencies
       run: npm ci
     - name: Install Playwright Browsers
       run: npx playwright install --with-deps
     - name: Run UI tests
+      id: tests
       env:
         PLAYWRIGHT_JSON_OUTPUT_NAME: test-results/results.json
       run: npx playwright test --project=chromium --project=firefox --project=webkit --reporter=html,json
     - name: Summarize failure with Gemini
-      if: failure()
+      if: failure() && steps.tests.outcome == 'failure'
+      continue-on-error: true
+      timeout-minutes: 2
       env:
         GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        GEMINI_MODEL: ${{ vars.GEMINI_MODEL }}
+        AI_ENABLED: ${{ vars.AI_ENABLED }}
         JOB_NAME: ui-test
       run: node scripts/summarize-failure.mjs
     - uses: actions/upload-artifact@v4
@@ -69,21 +85,28 @@ jobs:
     runs-on: ubuntu-latest
     steps:
     - uses: actions/checkout@v4
+      with:
+        persist-credentials: false
     - uses: actions/setup-node@v4
       with:
-        node-version: lts/*
+        node-version: '24'
     - name: Install dependencies
       run: npm ci
     - name: Install Chromium
       run: npx playwright install --with-deps chromium
     - name: Run accessibility tests
+      id: tests
       env:
         PLAYWRIGHT_JSON_OUTPUT_NAME: test-results/results.json
       run: npx playwright test --project=a11y --reporter=html,json
     - name: Summarize failure with Gemini
-      if: failure()
+      if: failure() && steps.tests.outcome == 'failure'
+      continue-on-error: true
+      timeout-minutes: 2
       env:
         GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        GEMINI_MODEL: ${{ vars.GEMINI_MODEL }}
+        AI_ENABLED: ${{ vars.AI_ENABLED }}
         JOB_NAME: a11y-test
       run: node scripts/summarize-failure.mjs
     - uses: actions/upload-artifact@v4
